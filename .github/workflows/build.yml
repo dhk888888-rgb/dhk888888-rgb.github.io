@@ -1,0 +1,31 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode page
+        run: |
+          base64 -d page.b64 > /tmp/index.html
+          ls -l /tmp/index.html
+          sha256sum /tmp/index.html
+          test "$(sha256sum /tmp/index.html | cut -d' ' -f1)" = "fcc5db5ec7c6cd21ffce71ea94b30d52d1380c7500efda0865742ff0c10f6d6d"
+      - name: Commit index.html
+        run: |
+          cp /tmp/index.html index.html
+          touch .nojekyll
+          git config user.name "xiaoyu-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add index.html .nojekyll
+          git commit -m "Deploy Xiaoyu porcelain night"
+          git push
